@@ -1,13 +1,24 @@
 from setuptools import setup
 
 setup(
-    name="PandaGame",
-    version="1.0.0",
+    name="MyGame",
+    version="1.0",
     options={
         "build_apps": {
+            "application_id": "com.vlad.mygame",
+            "android_version_code": 1,
             "gui_apps": {
-                "PandaGame": "main.py",
+                "MyGame": "main.py",
             },
+            "platforms": [
+                "win_amd64",
+                "android_arm64",
+            ],
+            "plugins": [
+                "pandagl",
+                "pandagles2",
+                "p3openal_audio",
+            ],
             "include_patterns": [
                 "**/*.png",
                 "**/*.jpg",
@@ -15,17 +26,11 @@ setup(
                 "**/*.bam",
                 "**/*.gltf",
                 "**/*.glb",
-                "**/*.ogg",
                 "**/*.wav",
+                "**/*.ogg",
+                "**/*.mp3",
                 "**/*.ttf",
             ],
-            "plugins": [
-                "pandagl",
-                "p3openal_audio",
-            ],
-            "platforms": [
-                "win_amd64",
-            ],
         }
-    }
+    },
 )
