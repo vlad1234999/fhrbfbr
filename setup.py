@@ -25,9 +25,7 @@ setup(
             ],
             "platforms": [
                 "win_amd64",
-                "manylinux2014_x86_64",
             ],
         }
     }
 )
-
