@@ -10,7 +10,9 @@ APP = "SunsetCoast"
 
 
 def data_dir():
-    if sys.platform.startswith("win"):
+    if sys.platform == "android" or "ANDROID_ARGUMENT" in os.environ:
+        base = os.environ.get("ANDROID_PRIVATE") or "/sdcard/Download"
+    elif sys.platform.startswith("win"):
         base = os.environ.get("APPDATA") or os.path.expanduser("~")
     elif sys.platform == "darwin":
         base = os.path.expanduser("~/Library/Application Support")
