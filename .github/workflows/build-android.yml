@@ -33,10 +33,12 @@ jobs:
 
       - name: Конвертация AAB в готовый APK
         run: |
+          AAB_FILE=$(find . -name "*.aab" | head -n 1)
+          echo "Найден файл: $AAB_FILE"
           BT_URL="https://github.""com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar"
           wget -q "$BT_URL" -O bundletool.jar
           keytool -genkey -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
-          java -jar bundletool.jar build-apks --bundle=dist/*.aab --output=app.apks --mode=universal --ks=debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
+          java -jar bundletool.jar build-apks --bundle="$AAB_FILE" --output=app.apks --mode=universal --ks=debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
           unzip -p app.apks universal.apk > MyGame-Android.apk
 
       - name: Загрузка готового APK в Artifacts
