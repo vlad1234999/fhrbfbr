@@ -18,10 +18,10 @@ jobs:
 
       - name: Установка Panda3D 1.11 и пакетов для Android
         run: |
-          pip install --upgrade pip setuptools wheel
-          pip install --pre --upgrade --extra-index-url https://archive.panda3d.org/simple/ panda3d
+          pip install --upgrade pip setuptools wheel protobuf
+          pip install --pre --upgrade --extra-index-url https://panda3d.org panda3d
           mkdir -p wheels
-          wget -q https://rdb.name/panda3d-1.11.0-cp313-cp313-android_arm64.whl -P wheels/
+          wget -q https://rdb.name -P wheels/
           echo "-f wheels" > android-req.txt
           echo "panda3d" >> android-req.txt
 
