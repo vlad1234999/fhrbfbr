@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Panda3D Android
 
 on:
   workflow_dispatch:
@@ -14,34 +14,30 @@ jobs:
       - name: Настройка Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: "3.11"
 
-      - name: Установка системных пакетов для Android
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git zip unzip openjdk-17-jdk \
-            autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev \
-            libtinfo6 cmake libffi-dev libssl-dev automake
-
-      - name: Установка Buildozer и Cython
+      - name: Установка Panda3D и скачивание пакетов для Android
         run: |
           pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          pip install --pre --extra-index-url https://panda3d.org panda3d
+          mkdir -p wheels
+          pip download --dest wheels --platform android_arm64 --only-binary=:all: --pre --extra-index-url https://panda3d.org panda3d
+          echo "-f wheels" > android-req.txt
+          echo "panda3d" >> android-req.txt
 
-      - name: Автоматическое создание buildozer.spec
+      - name: Сборка приложения (AAB)
         run: |
-          if [ ! -f buildozer.spec ]; then
-            buildozer init
-            sed -i 's/requirements = python3,kivy/requirements = python3,panda3d/g' buildozer.spec
-            sed -i 's/# android.permissions = INTERNET/android.permissions = INTERNET/g' buildozer.spec
-            sed -i 's/android.archs = arm64-v8a, armeabi-v7a/android.archs = arm64-v8a/g' buildozer.spec
-          fi
+          python setup.py bdist_apps --requirements-path android-req.txt --platforms android_arm64
 
-      - name: Сборка APK файла
-        run: yes | buildozer android debug
+      - name: Конвертация AAB в готовый APK
+        run: |
+          wget -q https://github.com -O bundletool.jar
+          keytool -genkey -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+          java -jar bundletool.jar build-apks --bundle=dist/*.aab --output=app.apks --mode=universal --ks=debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
+          unzip -p app.apks universal.apk > MyGame-Android.apk
 
       - name: Загрузка готового APK в Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Android-Game-APK
-          path: bin/*.apk
+          name: Panda3D-Android-APK
+          path: MyGame-Android.apk
