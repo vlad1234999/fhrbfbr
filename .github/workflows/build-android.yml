@@ -16,18 +16,18 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Установка Panda3D и скачивание пакетов для Android
+      - name: Установка Panda3D 1.11 и пакетов для Android
         run: |
           pip install --upgrade pip setuptools wheel
-          pip install --pre --extra-index-url https://panda3d.org panda3d
+          pip install --pre --upgrade --extra-index-url https://panda3d.org panda3d
           mkdir -p wheels
-          wget -q https://rdb.name -P wheels/
+          wget -q https://rdb.name/panda3d-1.11.0-cp313-cp313-android_arm64.whl -P wheels/
           echo "-f wheels" > android-req.txt
           echo "panda3d" >> android-req.txt
 
       - name: Сборка приложения (AAB)
         run: |
-          python setup.py bdist_apps --requirements-path android-req.txt --platforms android_arm64
+          python setup.py bdist_apps --requirements-path android-req.txt --platforms android
 
       - name: Конвертация AAB в готовый APK
         run: |
