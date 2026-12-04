@@ -11,9 +11,15 @@ IS_ANDROID = sys.platform == "android" or "ANDROID_ARGUMENT" in os.environ
 SAFE = "--safe" in sys.argv or bool(os.environ.get("SUNSET_SAFE"))
 
 if IS_ANDROID:
-    _writable = os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~")
-    if _writable and os.path.isdir(_writable):
-        os.chdir(_writable)
+    def _android_excepthook(exc_type, exc_value, exc_tb):
+        for p in ("/sdcard/Download/sunset_crash.txt", os.path.expanduser("~/sunset_crash.txt")):
+            try:
+                with open(p, "w", encoding="utf-8") as f:
+                    traceback.print_exception(exc_type, exc_value, exc_tb, file=f)
+                break
+            except Exception:
+                pass
+    sys.excepthook = _android_excepthook
 
 from direct.gui.OnscreenText import OnscreenText
 from direct.showbase.ShowBase import ShowBase
