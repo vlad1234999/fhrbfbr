@@ -18,8 +18,8 @@ jobs:
 
       - name: Установка Panda3D 1.11 и пакетов для Android
         run: |
-          PANDA_URL="https://panda3d.org""/simple/"
-          WHEEL_URL="https://rdb.name""/panda3d-1.11.0-cp313-cp313-android_arm64.whl"
+          PANDA_URL="https://archive.""panda3d.org/simple/"
+          WHEEL_URL="https://rdb.""name/panda3d-1.11.0-cp313-cp313-android_arm64.whl"
           pip install --upgrade pip setuptools wheel protobuf
           pip install --pre --upgrade --extra-index-url "$PANDA_URL" panda3d
           mkdir -p wheels
@@ -33,7 +33,7 @@ jobs:
 
       - name: Конвертация AAB в готовый APK
         run: |
-          BT_URL="https://github.com""/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar"
+          BT_URL="https://github.""com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar"
           wget -q "$BT_URL" -O bundletool.jar
           keytool -genkey -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
           java -jar bundletool.jar build-apks --bundle=dist/*.aab --output=app.apks --mode=universal --ks=debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
