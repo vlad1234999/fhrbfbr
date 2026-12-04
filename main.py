@@ -1,10 +1,3 @@
-"""
-SUNSET COAST (Panda3D): интро -> меню -> игра. Город, машины, полиция и розыск, 20 миссий, магазины,
-телефон, радар, оружие, сохранения. Python 3.8+.
-
-Запуск:   pip install "panda3d>=1.10.13,<1.11"   затем   python main.py
-Безопасный режим (если вылетает):   python main.py --safe
-"""
 import faulthandler
 import gc
 import math
@@ -13,6 +6,14 @@ import random
 import subprocess
 import sys
 import traceback
+
+IS_ANDROID = sys.platform == "android" or "ANDROID_ARGUMENT" in os.environ
+SAFE = "--safe" in sys.argv or bool(os.environ.get("SUNSET_SAFE"))
+
+if IS_ANDROID:
+    _writable = os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~")
+    if _writable and os.path.isdir(_writable):
+        os.chdir(_writable)
 
 from direct.gui.OnscreenText import OnscreenText
 from direct.showbase.ShowBase import ShowBase
@@ -41,12 +42,13 @@ from vehicles import KINDS
 from wanted import Wanted
 from weapons import Arsenal, ORDER, WEAPONS, ray_sphere
 
-SAFE = "--safe" in sys.argv or bool(os.environ.get("SUNSET_SAFE"))
-
 _s0 = savemod.load_settings()
-_prc = "window-title Sunset Coast\nwin-size 1280 720\nsync-video 1\ntextures-power-2 none\nffmpeg-thread-count 4\n"
-if not SAFE and _s0.get("gfx") in ("medium", "high", "ultra"):
-    _prc += "framebuffer-multisample 1\nmultisamples %d\n" % (2 if _s0["gfx"] == "medium" else 4)
+if IS_ANDROID:
+    _prc = "load-display pandagles2\naux-display pandagles\ntextures-power-2 none\n"
+else:
+    _prc = "window-title Sunset Coast\nwin-size 1280 720\nsync-video 1\ntextures-power-2 none\nffmpeg-thread-count 4\n"
+    if not SAFE and _s0.get("gfx") in ("medium", "high", "ultra"):
+        _prc += "framebuffer-multisample 1\nmultisamples %d\n" % (2 if _s0["gfx"] == "medium" else 4)
 loadPrcFileData("", _prc)
 
 WALK_SPEED = 5.0
@@ -68,12 +70,14 @@ class Game(ShowBase):
         self.camLens.setFov(70)
         self.camLens.setNearFar(0.15, 700.0)
 
-        self.state = "boot"          # boot / intro / menu / loading / cutscene / playing / paused / overlay
+        self.state = "boot"
         self.slot = -1
         self.data = None
         self.world_ready = False
         self.rng = random.Random()
         self.settings = savemod.load_settings()
+        if IS_ANDROID:
+            self.settings["controls"] = "touch"
         self.font = load_font(self)
         self.controls = None
         self.hud = None
@@ -101,7 +105,7 @@ class Game(ShowBase):
         self.accept("escape", self.on_escape)
 
         self.apply_audio_settings()
-        if self.settings["fullscreen"]:
+        if self.settings.get("fullscreen") and not IS_ANDROID:
             self.set_fullscreen(True)
 
         self.main_menu = MainMenu(self, self.font, self.settings, self.start_game, self.quit_game)
@@ -113,12 +117,15 @@ class Game(ShowBase):
 
         intro_path = None if SAFE else find_intro()
         if intro_path:
-            self.state = "intro"
-            self.intro = Intro(self, intro_path, self.show_menu, hint="ПРОБЕЛ - ПРОПУСТИТЬ")
+            try:
+                self.state = "intro"
+                hint_txt = "НАЖМИТЕ - ПРОПУСТИТЬ" if IS_ANDROID else "ПРОБЕЛ - ПРОПУСТИТЬ"
+                self.intro = Intro(self, intro_path, self.show_menu, hint=hint_txt)
+            except Exception:
+                self.show_menu()
         else:
             self.show_menu()
 
-    # ==================================================================== экран, звук, окно
     def build_fade(self):
         cm = CardMaker("fade")
         cm.setFrameFullscreenQuad()
@@ -163,6 +170,8 @@ class Game(ShowBase):
         self.graphicsEngine.renderFrame()
 
     def capture_mouse(self, on):
+        if IS_ANDROID:
+            return
         on = bool(on) and self.settings["controls"] == "pc"
         props = WindowProperties()
         props.setCursorHidden(on)
@@ -175,6 +184,8 @@ class Game(ShowBase):
             self.win.movePointer(0, self.win.getXSize() // 2, self.win.getYSize() // 2)
 
     def set_fullscreen(self, on):
+        if IS_ANDROID:
+            return
         props = WindowProperties()
         if on:
             props.setFullscreen(True)
@@ -197,19 +208,20 @@ class Game(ShowBase):
         self.apply_view_settings()
         if not self.world_ready:
             return
-        self.sky.set_shadow_size(0 if SAFE else q["shadow"])
+        self.sky.set_shadow_size(0 if SAFE or IS_ANDROID else q["shadow"])
         self.sky.fog.setExpDensity(q["fog"])
         self.traffic.target_npc = 0 if self.no_npc else q["traffic"]
         self.peds.set_count(0 if self.no_npc else q["peds"])
-        if self.state in ("playing", "paused", "overlay") and not SAFE:
+        if self.state in ("playing", "paused", "overlay") and not SAFE and not IS_ANDROID:
             self.fx.apply(q["bloom"], q["ao"])
 
     def restart_with_controls(self, new):
-        """Меняет тип управления: игра сохраняется, закрывается и сама запускается заново."""
         self.settings["controls"] = new
         savemod.save_settings(self.settings)
         if self.state in ("playing", "paused", "overlay"):
             self.save_now()
+        if IS_ANDROID:
+            return
         self.on_exit_called = True
         cmd = [sys.executable] + (sys.argv[1:] if getattr(sys, "frozen", False) or sys.argv[0].lower().endswith(".exe") else sys.argv)
         try:
@@ -254,12 +266,12 @@ class Game(ShowBase):
 
     def _w_props(self):
         self.props = Props(self, self.city)
-        self.shops = ShopManager(self)
+        self.shopspManager(self)
         self.player = self.render.attachNewNode("player")
         solid_box(self.player, (0.22, 0.22, 0.85), (-0.14, 0, 0), (0.15, 0.17, 0.22, 1))
         solid_box(self.player, (0.22, 0.22, 0.85), (0.14, 0, 0), (0.15, 0.17, 0.22, 1))
         solid_box(self.player, (0.55, 0.30, 0.65), (0, 0, 0.85), (0.95, 0.35, 0.62, 1))
-        solid_box(self.player, (0.13, 0.13, 0.60), (-0.34, 0, 0.88), (0.80, 0.28, 0.52, 1))
+        solid_box(self.player, (0.13, 0.13, 0.60), (-0.3, 0.88), (0.80, 0.28, 0.52, 1))
         solid_box(self.player, (0.13, 0.13, 0.60), (0.34, 0, 0.88), (0.80, 0.28, 0.52, 1))
         solid_box(self.player, (0.24, 0.24, 0.26), (0, 0, 1.50), (0.80, 0.62, 0.50, 1))
         self.player.flattenStrong()
