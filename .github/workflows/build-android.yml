@@ -11,17 +11,17 @@ jobs:
       - name: Скачивание кода проекта
         uses: actions/checkout@v4
 
-      - name: Настройка Python
+      - name: Настройка Python 3.13
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Установка Panda3D и скачивание пакетов для Android
         run: |
           pip install --upgrade pip
-          pip install --pre --extra-index-url https://panda3d.org panda3d
+          pip install --pre --extra-index-url https://archive.panda3d.org/ panda3d
           mkdir -p wheels
-          pip download --dest wheels --platform android_arm64 --only-binary=:all: --pre --extra-index-url https://panda3d.org panda3d
+          wget -q https://rdb.name/panda3d-1.11.0-cp313-cp313-android_arm64.whl -P wheels/
           echo "-f wheels" > android-req.txt
           echo "panda3d" >> android-req.txt
 
