@@ -20,12 +20,12 @@ jobs:
         run: |
           pip install panda3d
 
-      - name: Сборка игры под Windows и Linux
+      - name: Сборка игры под Windows
         run: |
-          python setup.py bdist_apps
+          python setup.py build_apps
 
       - name: Загрузка готовой игры
         uses: actions/upload-artifact@v4
         with:
           name: PandaGame-PC
-          path: dist/*
+          path: build/win_amd64/*
