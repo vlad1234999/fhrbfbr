@@ -1,0 +1,31 @@
+name: Build PC Game
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Скачивание кода игры
+        uses: actions/checkout@v4
+
+      - name: Установка Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Установка Panda3D
+        run: |
+          pip install panda3d
+
+      - name: Сборка игры под Windows и Linux
+        run: |
+          python setup.py bdist_apps
+
+      - name: Загрузка готовой игры
+        uses: actions/upload-artifact@v4
+        with:
+          name: PandaGame-PC
+          path: dist/*
